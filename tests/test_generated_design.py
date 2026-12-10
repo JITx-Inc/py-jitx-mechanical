@@ -238,8 +238,8 @@ def test_keepouts_annotations_and_cutouts_share_origin(tmp_path, design_context,
         assert len(keepouts) == 2
         route = next(k for k in keepouts if k.route)
         via = next(k for k in keepouts if k.via)
-        assert route.layers.ranges == [(-1, -1)]
-        assert via.layers.ranges == [(0, 0)]
+        assert list(route.layers.ranges) == [(-1, -1)]
+        assert list(via.layers.ranges) == [(0, 0)]
         path = export_dxf(design, tmp_path / "offset.dxf")
     model = ezdxf.readfile(path).modelspace()
     for layer, expected in [

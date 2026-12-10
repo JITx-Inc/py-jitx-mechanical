@@ -91,7 +91,10 @@ def test_submitted_checks_default_output_before_capture(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     output = tmp_path / "project.Board.dxf"
     output.write_bytes(b"original")
+    design = SimpleNamespace(
+        name="project.Board", root=SimpleNamespace(substrate=SimpleNamespace(stackup=None))
+    )
     with pytest.raises(ExportError, match="overwrite"):
-        DxfExport().submitted(SimpleNamespace(name="project.Board"))
+        DxfExport().submitted(design)
     assert output.read_bytes() == b"original"
-    DxfExport().submitted(SimpleNamespace(name="project.Board"), overwrite=True)
+    DxfExport().submitted(design, overwrite=True)

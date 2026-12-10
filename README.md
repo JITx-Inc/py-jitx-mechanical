@@ -1,7 +1,7 @@
 # jitxlib-mechanical
 
 Import mechanical board drawings into JITX Python and export captured designs to
-DXF. Requires Python 3.12+ and JITX 4.6 or a later 4.x release.
+DXF. Requires Python 3.12+ and JITX 4.8 or a later 4.x release.
 
 Support is provided on a best-effort basis. Pin a package version for reproducible
 builds.
@@ -75,7 +75,8 @@ stackup layer names. Drawing features use their feature name and board side.
 
 DXF output uses millimeters and contour geometry, including interior polygon
 boundaries. It is a mechanical drawing, not a fabrication packet. Nonuniform
-scaling, shear, and backdrill depth export are unsupported and raise errors.
+scaling, shear, backdrill depth, and multi-stackup (rigid-flex) designs are
+unsupported and raise errors.
 
 Python callers can pass an already captured `RuntimeDesign` to
 `export_dxf(design, output, *, config=None, overwrite=False)`. The result is the
@@ -92,7 +93,7 @@ The import command remains `jitx-mechanical`; `python -m jitxlib.mechanical` is
 also supported.
 
 ```bash
-pip install -e '.[dev]' 'jitx==4.6.0' 'jitxcore==4.6.0'
+pip install -e '.[dev]' 'jitx==4.8.0' 'jitxcore==4.8.0'
 pytest -q
 ruff check src tests
 ruff format --check src tests
@@ -102,7 +103,7 @@ python -m twine check dist/*
 ```
 
 The normal suite translates designs without launching JITX. The runtime capture
-test is opt-in: set `JITX_MECHANICAL_RUNTIME_URI` to a running 4.6 runtime's
+test is opt-in: set `JITX_MECHANICAL_RUNTIME_URI` to a running 4.8 runtime's
 websocket URI and run `pytest tests/test_runtime_capture.py -q`. `jitx runtime start
 --bg` prints the URI.
 
