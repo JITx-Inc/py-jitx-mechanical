@@ -1,12 +1,17 @@
 import math
 
 import ezdxf
+import jitx
 import pytest
 from jitx import Board, Circuit, Component, Copper, Cutout, KeepOut, LayerSet, Net, Side
 from jitx.feature import Custom, Silkscreen, Soldermask
 from jitx.landpattern import Landpattern, Pad
 from jitx.net import Port
-from jitx.sample import SampleDesign, SampleSubstrate
+from jitx.sample import (
+    SampleDesign,
+    SampleStackup,
+    SampleSubstrate,
+)
 from jitx.shapes.composites import rectangle
 from jitx.shapes.primitive import Arc, ArcPolygon, ArcPolyline, Circle, Polygon, Text
 from jitx.symbol import Pin, Symbol
@@ -240,3 +245,39 @@ def test_unselected_unplaced_component_features_are_skipped(tmp_path, design_con
             design, tmp_path / "selected.dxf", config=DxfExportConfig(layers=layers)
         )
     assert {e.dxf.layer for e in ezdxf.readfile(output).modelspace()} == layers
+
+
+class FourLayerSubstrate(SampleSubstrate):
+    stackup = SampleStackup(4)
+
+
+class InnerLayerCopper(Circuit):
+    def __init__(self):
+        inner = jitx.current.substrate.stackup.conductors
+        self.fixed = Copper(rectangle(2, 2).at(5, 5), layer=inner[1])
+        self.relative = Copper(rectangle(2, 2).at(8, 5), layer=1)
+        self.keepout = KeepOut(
+            rectangle(2, 2).at(5, 10), LayerSet.range(inner[1], through=inner[2]), route=True
+        )
+        self.net = Net([self.fixed, self.relative])
+
+
+class FixedLayerCircuit(Circuit):
+    def __init__(self):
+        self.top = InnerLayerCopper().at(0, 0)
+        self.bottom = InnerLayerCopper().at(15, 0, on=Side.Bottom)
+
+
+class FixedLayerDesign(SampleDesign):
+    substrate = FourLayerSubstrate()
+    board = ExportBoard()
+    circuit = FixedLayerCircuit()
+
+
+def test_fixed_layers_are_not_mirrored_on_bottom_placements(tmp_path, design_context):
+    with design_context(FixedLayerDesign) as (design, _):
+        doc = ezdxf.readfile(export_dxf(design, tmp_path / "fixed.dxf"))
+    assert len(_on(doc, "Copper_Top + 1")) == 3
+    assert len(_on(doc, "Copper_Bottom - 1")) == 1
+    # Two circuit keepouts on each inner layer, plus the board's all-layer keepout.
+    assert len(_on(doc, "KeepOut_Top + 1")) == len(_on(doc, "KeepOut_Bottom - 1")) == 3

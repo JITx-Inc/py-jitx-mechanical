@@ -150,7 +150,7 @@ def extract_design(design: RuntimeDesign, config: DxfExportConfig) -> list[Entit
             add(
                 copper.shape,
                 trace.transform,
-                layer_name("Copper", _side(trace.transform).apply(copper.layer)),
+                layer_name("Copper", design.layers.apply(trace.transform, copper.layer)),
                 "copper",
             )
 
@@ -171,20 +171,23 @@ def extract_design(design: RuntimeDesign, config: DxfExportConfig) -> list[Entit
                 "annotations",
             )
         for trace, keepout in design.query(KeepOut):
+            transform = trace.transform if trace.transform is not None else IDENTITY
             indexes: set[int] = set()
             for start, stop in keepout.layers.ranges:
-                start = count + start if start < 0 else start
-                stop = count + stop if stop < 0 else stop
-                if not (0 <= start < count and 0 <= stop < count):
+                if isinstance(start, int) and isinstance(stop, int):
+                    start = count + start if start < 0 else start
+                    stop = count + stop if stop < 0 else stop
+                    if not (0 <= start < count and 0 <= stop < count):
+                        raise ValueError(f"Invalid keepout layer range {start}..{stop}")
+                    # An inner-layer range is empty on a two-layer board.
+                    indexes.update(
+                        design.layers.apply(transform, index) for index in range(start, stop + 1)
+                    )
+                elif not isinstance(start, int) and not isinstance(stop, int):
+                    # Fixed layers name board layers whatever the placement side.
+                    indexes.update(design.layers.resolve_range(start, stop))
+                else:
                     raise ValueError(f"Invalid keepout layer range {start}..{stop}")
-                # An inner-layer range is empty on a two-layer board.
-                indexes.update(range(start, stop + 1))
             for index in sorted(indexes):
-                side = _side(trace.transform) if trace.transform is not None else Side.Top
-                add(
-                    keepout.shape,
-                    trace.transform,
-                    layer_name("KeepOut", side.apply(index)),
-                    "annotations",
-                )
+                add(keepout.shape, trace.transform, layer_name("KeepOut", index), "annotations")
     return entities
