@@ -153,8 +153,9 @@ def export_dxf(
     Raises:
         IsADirectoryError: If ``output`` is a directory.
         FileExistsError: If ``output`` exists and ``overwrite`` is false.
-        ValueError: If selected geometry is unplaced or cannot be represented in
-            DXF, such as a backdrilled via or a nonuniformly scaled shape.
+        ValueError: If the design has a multi-stackup substrate, or if selected
+            geometry is unplaced or cannot be represented in DXF, such as a
+            backdrilled via or a nonuniformly scaled shape.
     """
     from .runtime import extract_design
 

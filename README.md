@@ -75,7 +75,8 @@ stackup layer names. Drawing features use their feature name and board side.
 
 DXF output uses millimeters and contour geometry, including interior polygon
 boundaries. It is a mechanical drawing, not a fabrication packet. Nonuniform
-scaling, shear, and backdrill depth export are unsupported and raise errors.
+scaling, shear, backdrill depth, and multi-stackup (rigid-flex) designs are
+unsupported and raise errors.
 
 Python callers can pass an already captured `RuntimeDesign` to
 `export_dxf(design, output, *, config=None, overwrite=False)`. The result is the

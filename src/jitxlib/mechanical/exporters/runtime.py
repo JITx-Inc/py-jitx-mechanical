@@ -7,6 +7,7 @@ import re
 from jitx import Component, Copper, Cutout, KeepOut, Pad, Placement, Side, Via
 from jitx.feature import Custom, SurfaceFeature
 from jitx.landpattern import PadShape
+from jitx.multistackup import MultiStackup
 from jitx.proxy import typeof
 from jitx.run import RuntimeDesign
 from jitx.shapes import Shape
@@ -34,6 +35,19 @@ def _side(transform: Transform) -> Side:
     return transform.side if isinstance(transform, Placement) else Side.Top
 
 
+def check_supported(design: RuntimeDesign) -> None:
+    """Reject designs that DXF export does not support.
+
+    Args:
+        design: The submitted or captured design.
+
+    Raises:
+        ValueError: If the design has a multi-stackup (rigid-flex) substrate.
+    """
+    if isinstance(design.root.substrate.stackup, MultiStackup):
+        raise ValueError("DXF export does not support multi-stackup designs")
+
+
 def extract_design(design: RuntimeDesign, config: DxfExportConfig) -> list[Entity]:
     """Return a captured design's board geometry as DXF entities in millimeters.
 
@@ -49,9 +63,11 @@ def extract_design(design: RuntimeDesign, config: DxfExportConfig) -> list[Entit
         The entities, each on its DXF layer.
 
     Raises:
-        ValueError: If the stackup has no conductor layers, or if selected
-            geometry is unplaced or cannot be represented in DXF.
+        ValueError: If the design has a multi-stackup substrate or no
+            conductor layers, or if selected geometry is unplaced or cannot be
+            represented in DXF.
     """
+    check_supported(design)
     entities: list[Entity] = []
     conductors = list(design.root.substrate.stackup.conductors)
     count = len(conductors)

@@ -43,11 +43,13 @@ class DxfExport(Export):
         **kwargs,
     ) -> None:
         from .exporters.dxf import validate_output
+        from .exporters.runtime import check_supported
 
         # The default filename becomes known at submission, before capture.
         try:
+            check_supported(design)
             validate_output(_output_path(design, output), overwrite=overwrite)
-        except OSError as error:
+        except (OSError, ValueError) as error:
             raise ExportError(str(error)) from error
 
     @override

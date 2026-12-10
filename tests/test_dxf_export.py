@@ -6,14 +6,27 @@ import pytest
 from jitx import Board, Circuit, Component, Copper, Cutout, KeepOut, LayerSet, Net, Side
 from jitx.feature import Custom, Silkscreen, Soldermask
 from jitx.landpattern import Landpattern, Pad
+from jitx.multistackup import (
+    MultiStackup,
+    MultiStackupBoard,
+    MultiStackupDesign,
+    MultiStackupSubstrate,
+    Section,
+    SharedLayer,
+    Zone,
+)
 from jitx.net import Port
+from jitx.sample import Copper as SampleCopper
 from jitx.sample import (
+    Prepreg,
     SampleDesign,
+    SampleFabConstraints,
     SampleStackup,
     SampleSubstrate,
 )
 from jitx.shapes.composites import rectangle
 from jitx.shapes.primitive import Arc, ArcPolygon, ArcPolyline, Circle, Polygon, Text
+from jitx.stackup import Stackup
 from jitx.symbol import Pin, Symbol
 
 from jitxlib.mechanical import DxfExportConfig, export_dxf
@@ -281,3 +294,54 @@ def test_fixed_layers_are_not_mirrored_on_bottom_placements(tmp_path, design_con
     assert len(_on(doc, "Copper_Bottom - 1")) == 1
     # Two circuit keepouts on each inner layer, plus the board's all-layer keepout.
     assert len(_on(doc, "KeepOut_Top + 1")) == len(_on(doc, "KeepOut_Bottom - 1")) == 3
+
+
+class RigidStackup(SampleStackup):
+    def __init__(self):
+        super().__init__(4)
+
+
+class FlexStackup(Stackup):
+    top = SampleCopper(thickness=0.1, name="FlexTop")
+    core = Prepreg(thickness=0.1)
+    bottom = SampleCopper(thickness=0.1, name="FlexBottom")
+
+
+class RigidFlexStackup(MultiStackup):
+    rigid = RigidStackup()
+    flex = FlexStackup()
+    top = SharedLayer(rigid.conductors[1], flex.conductors[0])
+    bottom = SharedLayer(rigid.conductors[2], flex.conductors[1])
+
+
+class RigidFlexSubstrate(MultiStackupSubstrate[RigidFlexStackup]):
+    stackup = RigidFlexStackup()
+    constraints = SampleFabConstraints()
+
+
+class RigidFlexBoard(MultiStackupBoard):
+    main = Section(rectangle(40, 30))
+    tail = Section(rectangle(30, 8).at(35, 0))
+
+    def __init__(self, stackup: RigidFlexStackup):
+        self.rigid = Zone(stackup.rigid, self.main)
+        self.flex = Zone(stackup.flex, self.tail)
+
+
+class RigidFlexDesign(MultiStackupDesign[RigidFlexBoard, RigidFlexSubstrate]):
+    substrate = RigidFlexSubstrate()
+    board = RigidFlexBoard(substrate.stackup)
+    circuit = Circuit()
+
+
+def test_multi_stackup_design_rejected(tmp_path, design_context):
+    from jitx.plugin.export import ExportError
+
+    from jitxlib.mechanical.plugin import DxfExport
+
+    with design_context(RigidFlexDesign) as (design, _):
+        with pytest.raises(ValueError, match="multi-stackup"):
+            export_dxf(design, tmp_path / "rigid_flex.dxf")
+        with pytest.raises(ExportError, match="multi-stackup"):
+            DxfExport().submitted(design, output=tmp_path / "rigid_flex.dxf")
+    assert not (tmp_path / "rigid_flex.dxf").exists()
