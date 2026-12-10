@@ -14,8 +14,8 @@ authors = [
     {name = "JITX Inc."}
 ]
 dependencies = [
-    "jitx>=4.6.0,<5",
-    "jitxcore>=4.6.0,<5",
+    "jitx>=4.8.0,<5",
+    "jitxcore>=4.8.0,<5",
     "ezdxf>=1.4,<2",
 ]
 keywords = ["jitx", "pcb", "eda", "dxf", "emn", "idf", "idx", "mechanical"]
@@ -81,6 +81,7 @@ python_functions = ["test_*"]
 filterwarnings = [
     "error::DeprecationWarning",
     "error::PendingDeprecationWarning",
+    "error::jitx.JitxDeprecationWarning",
     'error:design\.(nets|layers)\(\) is deprecated:RuntimeWarning',
 ]
 
